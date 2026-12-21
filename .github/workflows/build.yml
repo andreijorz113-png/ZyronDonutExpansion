@@ -11,8 +11,16 @@ jobs:
       - name: Get repository
         uses: actions/checkout@v6
 
-      - name: Unzip source
-        run: unzip -o ZyronDonutExpansion.zip -d mod
+      - name: Find and unzip source
+        run: |
+          zip=$(find . -iname '*zyron*.zip' | head -n 1)
+          if [ -n "$zip" ]; then unzip -o "$zip" -d mod; fi
+          gradle=$(find . -name build.gradle | head -n 1)
+          if [ -z "$gradle" ]; then
+            echo "Mod source not found. Files in this repo:"; find . -type f -not -path './.git/*'
+            exit 1
+          fi
+          echo "MOD_DIR=$(dirname "$gradle")" >> "$GITHUB_ENV"
 
       - name: Set up Java
         uses: actions/setup-java@v5
@@ -21,7 +29,7 @@ jobs:
           java-version: '25'
 
       - name: Build
-        working-directory: mod
+        working-directory: ${{ env.MOD_DIR }}
         run: |
           chmod +x gradlew
           ./gradlew build --stacktrace
@@ -30,4 +38,4 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: ZyronDonutExpansion
-          path: mod/build/libs/*.jar
+          path: ${{ env.MOD_DIR }}/build/libs/*.jar
